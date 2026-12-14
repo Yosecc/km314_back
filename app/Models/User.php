@@ -76,6 +76,20 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(FcmDevice::class);
     }
 
+    public function accessNotificationPreferences(): HasMany
+    {
+        return $this->hasMany(AccessNotificationPreference::class);
+    }
+
+    public function wantsAccessPush(string $accessType): bool
+    {
+        $preference = $this->relationLoaded('accessNotificationPreferences')
+            ? $this->accessNotificationPreferences->firstWhere('access_type', $accessType)
+            : $this->accessNotificationPreferences()->where('access_type', $accessType)->first();
+
+        return $preference?->push_enabled ?? true;
+    }
+
     public function assignedInteresteds(): HasMany
     {
         return $this->hasMany(Interested::class, 'assigned_user_id');

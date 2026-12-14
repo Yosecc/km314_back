@@ -60,6 +60,9 @@ class InterestedMonitor extends Page
     public string $typeFilter = '';
 
     #[Url]
+    public string $operationFilter = '';
+
+    #[Url]
     public string $assignedFilter = '';
 
     #[Url]
@@ -75,7 +78,7 @@ class InterestedMonitor extends Page
 
     public function updated(string $property): void
     {
-        if (! in_array($property, ['search', 'statusFilter', 'levelFilter', 'originFilter', 'typeFilter', 'assignedFilter', 'timingFilter', 'sort'], true)) {
+        if (! in_array($property, ['search', 'statusFilter', 'levelFilter', 'originFilter', 'typeFilter', 'operationFilter', 'assignedFilter', 'timingFilter', 'sort'], true)) {
             return;
         }
 
@@ -85,7 +88,7 @@ class InterestedMonitor extends Page
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'statusFilter', 'levelFilter', 'originFilter', 'typeFilter', 'assignedFilter');
+        $this->reset('search', 'statusFilter', 'levelFilter', 'originFilter', 'typeFilter', 'operationFilter', 'assignedFilter');
         $this->timingFilter = 'active';
         $this->sort = 'priority';
         $this->resetPage();
@@ -198,6 +201,7 @@ class InterestedMonitor extends Page
             'levels' => InterestedLevel::query()->orderBy('id')->pluck('name', 'id'),
             'origins' => InterestedOrigin::query()->orderBy('name')->pluck('name', 'id'),
             'types' => InterestedType::query()->orderBy('name')->pluck('name', 'id'),
+            'operations' => Interested::OPERATIONS,
             'users' => User::query()->orderBy('name')->pluck('name', 'id'),
         ];
     }
@@ -205,8 +209,11 @@ class InterestedMonitor extends Page
     #[Computed]
     public function monitorData(): array
     {
-        $base = Interested::query();
-        $query = Interested::query()->with([
+        $base = Interested::query()->when(
+            array_key_exists($this->operationFilter, Interested::OPERATIONS),
+            fn (Builder $q) => $q->where('is_rental', (int) $this->operationFilter),
+        );
+        $query = (clone $base)->with([
             'interestedOrigins', 'interestedType', 'interestedLevel', 'interestedStatus', 'assignedUser',
             'lote.sector', 'propertie', 'latestContact.user', 'nextFollowUp.assignedUser',
         ]);

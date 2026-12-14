@@ -103,6 +103,12 @@ class InterestedResource extends Resource implements HasShieldPermissions
                     ->searchable()
                     ->preload()
                     ->required(),
+                Forms\Components\Select::make('is_rental')
+                    ->label('Operación')
+                    ->options(Interested::OPERATIONS)
+                    ->formatStateUsing(fn (?bool $state): ?string => $state === null ? null : (string) (int) $state)
+                    ->in(array_keys(Interested::OPERATIONS))
+                    ->required(),
                 Forms\Components\Select::make('interested_level_id')
                     ->label('Nivel de interés')
                     ->relationship(name: 'interestedLevel', titleAttribute: 'name')
@@ -178,6 +184,10 @@ class InterestedResource extends Resource implements HasShieldPermissions
                     ->label('Tipo de interés')
                     ->badge()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('operation_label')
+                    ->label('Operación')
+                    ->badge()
+                    ->placeholder('Sin definir'),
                 Tables\Columns\TextColumn::make('interestedLevel.name')
                     ->label('Nivel de interés')
                     ->badge()
@@ -232,6 +242,7 @@ class InterestedResource extends Resource implements HasShieldPermissions
                 Tables\Filters\SelectFilter::make('interested_origins_id')->label('Origen')->relationship('interestedOrigins', 'name'),
                 Tables\Filters\SelectFilter::make('interested_type_id')->label('Tipo')->relationship('interestedType', 'name'),
                 Tables\Filters\SelectFilter::make('assigned_user_id')->label('Responsable')->relationship('assignedUser', 'name'),
+                Tables\Filters\SelectFilter::make('is_rental')->label('Operación')->options(Interested::OPERATIONS),
                 Tables\Filters\TrashedFilter::make(),
             ])
             ->actions([

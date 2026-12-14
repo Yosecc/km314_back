@@ -19,10 +19,10 @@ use Illuminate\Support\Facades\Log;
 class ApplicationNotificationService
 {
     /**
-     * @param iterable<User>|User $recipients
-     * @param array<string, scalar|null> $data
+     * @param  iterable<User>|User  $recipients
+     * @param  array<string, scalar|null>  $data
      */
-    public function send(iterable|User $recipients, string $title, string $body, array $data = [], ?string $url = null, string $icon = 'heroicon-o-bell'): void
+    public function send(iterable|User $recipients, string $title, string $body, array $data = [], ?string $url = null, string $icon = 'heroicon-o-bell', bool $push = true): void
     {
         $users = $recipients instanceof User
             ? collect([$recipients])
@@ -31,7 +31,7 @@ class ApplicationNotificationService
         $users
             ->filter(fn ($user) => $user instanceof User && $user->exists)
             ->unique('id')
-            ->each(function (User $user) use ($title, $body, $data, $url, $icon): void {
+            ->each(function (User $user) use ($title, $body, $data, $url, $icon, $push): void {
                 try {
                     $notification = Notification::make()
                         ->title($title)
@@ -55,7 +55,9 @@ class ApplicationNotificationService
                     ]);
                 }
 
-                app(FirebaseCloudMessaging::class)->sendToUser($user, $title, $body, $data);
+                if ($push) {
+                    app(FirebaseCloudMessaging::class)->sendToUser($user, $title, $body, $data);
+                }
             });
     }
 
@@ -63,7 +65,7 @@ class ApplicationNotificationService
      * Finds users who have one of the supplied Shield permissions, whether it
      * was assigned directly or through a role.
      *
-     * @param array<int, string> $permissions
+     * @param  array<int, string>  $permissions
      * @return Collection<int, User>
      */
     public function usersWithAnyPermission(array $permissions): Collection
@@ -83,8 +85,8 @@ class ApplicationNotificationService
     }
 
     /**
-     * @param array<int, string> $permissions
-     * @param array<string, scalar|null> $data
+     * @param  array<int, string>  $permissions
+     * @param  array<string, scalar|null>  $data
      */
     public function sendToPermissionHolders(array $permissions, string $title, string $body, array $data = [], ?string $url = null, string $icon = 'heroicon-o-bell'): void
     {
@@ -96,8 +98,8 @@ class ApplicationNotificationService
      * can have resource permissions to manage their own data, but must not
      * receive the administrative review alert that they originated.
      *
-     * @param array<int, string> $permissions
-     * @param array<string, scalar|null> $data
+     * @param  array<int, string>  $permissions
+     * @param  array<string, scalar|null>  $data
      */
     public function sendToAdministrativePermissionHolders(array $permissions, string $title, string $body, array $data = [], ?string $url = null, string $icon = 'heroicon-o-bell'): void
     {

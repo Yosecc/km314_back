@@ -41,6 +41,17 @@ class FirebaseCloudMessaging
                             ->map(fn ($value) => (string) $value)
                             ->all(),
                         'android' => ['priority' => 'high'],
+                        'apns' => [
+                            'headers' => [
+                                'apns-priority' => '10',
+                                'apns-push-type' => 'alert',
+                            ],
+                            'payload' => [
+                                'aps' => [
+                                    'sound' => 'default',
+                                ],
+                            ],
+                        ],
                         'webpush' => [
                             'headers' => ['Urgency' => 'high'],
                         ],
@@ -52,23 +63,33 @@ class FirebaseCloudMessaging
                 return true;
             }
 
-            if (in_array($response->status(), [400, 404], true)) {
+            if ($this->isUnregisteredToken($response->json())) {
                 $device->delete();
             }
 
             Log::warning('No se pudo enviar una notificación FCM.', [
                 'device_id' => $device->id,
+                'platform' => $device->platform,
+                'device_name' => $device->device_name,
                 'status' => $response->status(),
                 'response' => $response->json(),
             ]);
         } catch (\Throwable $exception) {
             Log::warning('Error al enviar una notificación FCM.', [
                 'device_id' => $device->id,
+                'platform' => $device->platform,
+                'device_name' => $device->device_name,
                 'message' => $exception->getMessage(),
             ]);
         }
 
         return false;
+    }
+
+    protected function isUnregisteredToken(mixed $response): bool
+    {
+        return collect(data_get($response, 'error.details', []))
+            ->contains(fn ($detail): bool => data_get($detail, 'errorCode') === 'UNREGISTERED');
     }
 
     protected function client(): PendingRequest
@@ -92,8 +113,8 @@ class FirebaseCloudMessaging
 
             $issuedAt = now()->timestamp;
             $assertion = $this->base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT']))
-                . '.'
-                . $this->base64UrlEncode(json_encode([
+                .'.'
+                .$this->base64UrlEncode(json_encode([
                     'iss' => $credentials['client_email'],
                     'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
                     'aud' => 'https://oauth2.googleapis.com/token',
@@ -107,7 +128,7 @@ class FirebaseCloudMessaging
 
             $response = Http::asForm()->post('https://oauth2.googleapis.com/token', [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-                'assertion' => $assertion . '.' . $this->base64UrlEncode($signature),
+                'assertion' => $assertion.'.'.$this->base64UrlEncode($signature),
             ]);
 
             if (! $response->successful() || ! is_string($response->json('access_token'))) {

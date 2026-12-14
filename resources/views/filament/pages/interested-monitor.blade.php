@@ -30,6 +30,12 @@
             <select wire:model.live="levelFilter"><option value="">Todos los niveles</option>@foreach($options['levels'] as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
             <select wire:model.live="originFilter"><option value="">Todos los orígenes</option>@foreach($options['origins'] as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
             <select wire:model.live="typeFilter"><option value="">Todos los tipos</option>@foreach($options['types'] as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
+            <select wire:model.live="operationFilter" aria-label="Operación">
+                <option value="">Todas las operaciones</option>
+                @foreach($options['operations'] as $value => $label)
+                    <option value="{{ $value }}">{{ $label }}</option>
+                @endforeach
+            </select>
             <select wire:model.live="assignedFilter"><option value="">Todos los responsables</option>@foreach($options['users'] as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
             <select wire:model.live="sort"><option value="priority">Prioridad operativa</option><option value="next_contact">Próximo contacto</option><option value="last_contact">Último contacto</option><option value="created">Más recientes</option><option value="name">Nombre</option></select>
             <button wire:click="clearFilters" class="im-clear"><x-heroicon-o-x-mark /> Limpiar</button>
@@ -45,6 +51,7 @@
                         <div class="im-avatar">{{ mb_strtoupper(mb_substr($record->first_name,0,1).mb_substr($record->last_name,0,1)) }}</div>
                         <div class="im-person"><h3>{{ $record->full_name }}</h3><p>{{ $record->interestedOrigins?->name ?? 'Sin origen' }} <b>·</b> {{ $record->assignedUser?->name ?? 'Sin responsable' }}</p></div>
                         <div class="im-badges">
+                            <span class="level">{{ $record->operation_label ?? 'Sin operación' }}</span>
                             @if($record->interestedLevel)<span class="level {{ mb_strtolower($record->interestedLevel->name) }}">{{ $record->interestedLevel->name }}</span>@endif
                             @if($record->interestedStatus)<span class="status {{ $record->interestedStatus->color }}">{{ $record->interestedStatus->name }}</span>@endif
                         </div>

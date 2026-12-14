@@ -98,6 +98,34 @@ class InterestedCrmTest extends TestCase
             ->assertSee('Sin seguimiento');
     }
 
+    public function test_monitor_filters_sale_and_rental_without_classifying_legacy_records(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        foreach (['page_InterestedMonitor', 'view_any_interested'] as $name) {
+            $user->givePermissionTo(Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']));
+        }
+
+        $sale = $this->makeInterested($user);
+        $sale->update(['is_rental' => false]);
+        $rental = $this->makeInterested($user);
+        $rental->update(['is_rental' => true]);
+        $legacy = $this->makeInterested($user);
+
+        Livewire::test(InterestedMonitor::class)
+            ->set('operationFilter', '0')
+            ->assertSee($sale->full_name)
+            ->assertDontSee($rental->full_name)
+            ->assertDontSee($legacy->full_name)
+            ->set('operationFilter', '1')
+            ->assertSee($rental->full_name)
+            ->assertDontSee($sale->full_name)
+            ->assertDontSee($legacy->full_name)
+            ->call('clearFilters')
+            ->assertSet('operationFilter', '')
+            ->assertSee($legacy->full_name);
+    }
+
     public function test_crm_permissions_and_default_statuses_exist(): void
     {
         $this->assertSame(9, InterestedStatus::query()->count());
