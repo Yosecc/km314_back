@@ -565,7 +565,11 @@ class Main extends Controller
                 $validator->errors()->add($uploadKey, 'Adjuntá el documento requerido: ' . $requiredDocument['name'] . ' (' . $label . ').');
             }
 
-            if ($requiredDocument['requires_expiry'] && empty($document['expires_at'] ?? null)) {
+            if (
+                $requiredDocument['requires_expiry']
+                && ($hasExisting || $hasNewFile)
+                && empty($document['expires_at'] ?? null)
+            ) {
                 $validator->errors()->add($uploadKey, 'Indicá el vencimiento de ' . $requiredDocument['name'] . ' (' . $label . ').');
             }
         }
