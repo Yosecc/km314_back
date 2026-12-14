@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -74,6 +75,28 @@ class User extends Authenticatable implements FilamentUser
     public function fcmDevices(): HasMany
     {
         return $this->hasMany(FcmDevice::class);
+    }
+
+    public function accessNotificationPreferences(): HasMany
+    {
+        return $this->hasMany(AccessNotificationPreference::class);
+    }
+
+    public function wantsAccessPush(string $accessType): bool
+    {
+        $preference = $this->relationLoaded('accessNotificationPreferences')
+            ? $this->accessNotificationPreferences->firstWhere('access_type', $accessType)
+            : $this->accessNotificationPreferences()->where('access_type', $accessType)->first();
+
+        return $preference?->push_enabled ?? true;
+    }
+
+    public function scopeWithoutOwnerRole(Builder $query): Builder
+    {
+        return $query->whereDoesntHave(
+            'roles',
+            fn (Builder $roleQuery): Builder => $roleQuery->where('name', 'owner'),
+        );
     }
 
     public function assignedInteresteds(): HasMany

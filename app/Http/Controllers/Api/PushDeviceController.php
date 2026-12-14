@@ -31,6 +31,7 @@ class PushDeviceController extends Controller
         return response()->json([
             'message' => 'Dispositivo registrado para notificaciones.',
             'id' => $device->id,
+            'registered_devices' => $request->user()->fcmDevices()->count(),
         ]);
     }
 

@@ -60,6 +60,9 @@ class InterestedMonitor extends Page
     public string $typeFilter = '';
 
     #[Url]
+    public string $operationFilter = '';
+
+    #[Url]
     public string $assignedFilter = '';
 
     #[Url]
@@ -75,7 +78,7 @@ class InterestedMonitor extends Page
 
     public function updated(string $property): void
     {
-        if (! in_array($property, ['search', 'statusFilter', 'levelFilter', 'originFilter', 'typeFilter', 'assignedFilter', 'timingFilter', 'sort'], true)) {
+        if (! in_array($property, ['search', 'statusFilter', 'levelFilter', 'originFilter', 'typeFilter', 'operationFilter', 'assignedFilter', 'timingFilter', 'sort'], true)) {
             return;
         }
 
@@ -85,7 +88,7 @@ class InterestedMonitor extends Page
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'statusFilter', 'levelFilter', 'originFilter', 'typeFilter', 'assignedFilter');
+        $this->reset('search', 'statusFilter', 'levelFilter', 'originFilter', 'typeFilter', 'operationFilter', 'assignedFilter');
         $this->timingFilter = 'active';
         $this->sort = 'priority';
         $this->resetPage();
@@ -152,7 +155,7 @@ class InterestedMonitor extends Page
             ->form([
                 Forms\Components\DateTimePicker::make('due_at')->label('Nueva fecha')->seconds(false)->required(),
                 Forms\Components\DateTimePicker::make('reminder_at')->label('Recordar desde')->seconds(false),
-                Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->orderBy('name')->pluck('name', 'id'))->searchable(),
+                Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->withoutOwnerRole()->orderBy('name')->pluck('name', 'id'))->searchable(),
             ])
             ->action(function (InterestedFollowUp $record, array $data, InterestedCrmService $service): void {
                 abort_unless(auth()->user()->can('reschedule', $record), 403);
@@ -174,7 +177,7 @@ class InterestedMonitor extends Page
             Forms\Components\Toggle::make('schedule_next')->label('Programar el próximo contacto')->live()->dehydrated(false),
             Forms\Components\DateTimePicker::make('next_contact_at')->label('Próximo contacto')->seconds(false)->after('contacted_at')->visible(fn (Get $get) => (bool) $get('schedule_next'))->required(fn (Get $get) => (bool) $get('schedule_next')),
             Forms\Components\TextInput::make('follow_up_title')->label('Tarea')->default('Próximo contacto')->visible(fn (Get $get) => (bool) $get('schedule_next')),
-            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->orderBy('name')->pluck('name', 'id'))->searchable()->visible(fn (Get $get) => (bool) $get('schedule_next')),
+            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->withoutOwnerRole()->orderBy('name')->pluck('name', 'id'))->searchable()->visible(fn (Get $get) => (bool) $get('schedule_next')),
         ];
     }
 
@@ -185,7 +188,7 @@ class InterestedMonitor extends Page
             Forms\Components\Select::make('channel')->label('Canal sugerido')->options(InterestedContact::CHANNELS),
             Forms\Components\DateTimePicker::make('due_at')->label('Fecha y hora')->seconds(false)->required(),
             Forms\Components\DateTimePicker::make('reminder_at')->label('Recordar desde')->seconds(false)->helperText('Si queda vacío se avisará al llegar la fecha programada.'),
-            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->orderBy('name')->pluck('name', 'id'))->default(auth()->id())->searchable()->required(),
+            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->withoutOwnerRole()->orderBy('name')->pluck('name', 'id'))->default(fn () => auth()->user()?->hasRole('owner') ? null : auth()->id())->searchable()->required(),
             Forms\Components\Textarea::make('notes')->label('Indicaciones')->rows(3)->columnSpanFull(),
         ];
     }
@@ -198,6 +201,7 @@ class InterestedMonitor extends Page
             'levels' => InterestedLevel::query()->orderBy('id')->pluck('name', 'id'),
             'origins' => InterestedOrigin::query()->orderBy('name')->pluck('name', 'id'),
             'types' => InterestedType::query()->orderBy('name')->pluck('name', 'id'),
+            'operations' => Interested::OPERATIONS,
             'users' => User::query()->orderBy('name')->pluck('name', 'id'),
         ];
     }
@@ -205,8 +209,11 @@ class InterestedMonitor extends Page
     #[Computed]
     public function monitorData(): array
     {
-        $base = Interested::query();
-        $query = Interested::query()->with([
+        $base = Interested::query()->when(
+            array_key_exists($this->operationFilter, Interested::OPERATIONS),
+            fn (Builder $q) => $q->where('is_rental', (int) $this->operationFilter),
+        );
+        $query = (clone $base)->with([
             'interestedOrigins', 'interestedType', 'interestedLevel', 'interestedStatus', 'assignedUser',
             'lote.sector', 'propertie', 'latestContact.user', 'nextFollowUp.assignedUser',
         ]);

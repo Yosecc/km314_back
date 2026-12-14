@@ -315,6 +315,13 @@ class ServiceRequestResource extends Resource implements HasShieldPermissions
                     ->visible(fn (ServiceRequest $record): bool => static::canView($record)),
                 Tables\Actions\EditAction::make()->visible(fn (ServiceRequest $record) => static::canEdit($record)),
                 static::changeStatusAction(),
+                Tables\Actions\DeleteAction::make()
+                    ->visible(fn (ServiceRequest $record): bool => static::canDelete($record)),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
             ])
             ->defaultSort('created_at', 'desc')
             ->poll('30s');

@@ -10,16 +10,24 @@ class Interested extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const OPERATIONS = [0 => 'Venta', 1 => 'Alquiler'];
+
     protected $fillable = [
         'first_name', 'observations', 'dni', 'last_name', 'email', 'phone', 'address', 'city', 'state',
         'zip_code', 'country', 'interested_origins_id', 'interested_type_id', 'interested_level_id',
-        'interested_status_id', 'assigned_user_id', 'last_contacted_at', 'next_contact_at', 'lote_id', 'propertie_id',
+        'interested_status_id', 'assigned_user_id', 'last_contacted_at', 'next_contact_at', 'lote_id', 'propertie_id', 'is_rental',
     ];
 
     protected $casts = [
         'last_contacted_at' => 'datetime',
         'next_contact_at' => 'datetime',
+        'is_rental' => 'boolean',
     ];
+
+    public function getOperationLabelAttribute(): ?string
+    {
+        return $this->is_rental === null ? null : self::OPERATIONS[(int) $this->is_rental];
+    }
 
     public function booking()
     {
