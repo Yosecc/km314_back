@@ -124,7 +124,11 @@ class InterestedResource extends Resource implements HasShieldPermissions
                     ->required(),
                 Forms\Components\Select::make('assigned_user_id')
                     ->label('Responsable')
-                    ->relationship(name: 'assignedUser', titleAttribute: 'name')
+                    ->relationship(
+                        name: 'assignedUser',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query): Builder => $query->withoutOwnerRole()->orderBy('name'),
+                    )
                     ->searchable()
                     ->preload()
                     ->visible(fn () => auth()->user()?->can('assign_interested')),
@@ -241,7 +245,13 @@ class InterestedResource extends Resource implements HasShieldPermissions
                 Tables\Filters\SelectFilter::make('interested_status_id')->label('Estado comercial')->relationship('interestedStatus', 'name'),
                 Tables\Filters\SelectFilter::make('interested_origins_id')->label('Origen')->relationship('interestedOrigins', 'name'),
                 Tables\Filters\SelectFilter::make('interested_type_id')->label('Tipo')->relationship('interestedType', 'name'),
-                Tables\Filters\SelectFilter::make('assigned_user_id')->label('Responsable')->relationship('assignedUser', 'name'),
+                Tables\Filters\SelectFilter::make('assigned_user_id')
+                    ->label('Responsable')
+                    ->relationship(
+                        'assignedUser',
+                        'name',
+                        fn (Builder $query): Builder => $query->withoutOwnerRole()->orderBy('name'),
+                    ),
                 Tables\Filters\SelectFilter::make('is_rental')->label('Operación')->options(Interested::OPERATIONS),
                 Tables\Filters\TrashedFilter::make(),
             ])

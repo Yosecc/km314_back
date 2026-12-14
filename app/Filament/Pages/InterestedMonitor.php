@@ -155,7 +155,7 @@ class InterestedMonitor extends Page
             ->form([
                 Forms\Components\DateTimePicker::make('due_at')->label('Nueva fecha')->seconds(false)->required(),
                 Forms\Components\DateTimePicker::make('reminder_at')->label('Recordar desde')->seconds(false),
-                Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->orderBy('name')->pluck('name', 'id'))->searchable(),
+                Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->withoutOwnerRole()->orderBy('name')->pluck('name', 'id'))->searchable(),
             ])
             ->action(function (InterestedFollowUp $record, array $data, InterestedCrmService $service): void {
                 abort_unless(auth()->user()->can('reschedule', $record), 403);
@@ -177,7 +177,7 @@ class InterestedMonitor extends Page
             Forms\Components\Toggle::make('schedule_next')->label('Programar el próximo contacto')->live()->dehydrated(false),
             Forms\Components\DateTimePicker::make('next_contact_at')->label('Próximo contacto')->seconds(false)->after('contacted_at')->visible(fn (Get $get) => (bool) $get('schedule_next'))->required(fn (Get $get) => (bool) $get('schedule_next')),
             Forms\Components\TextInput::make('follow_up_title')->label('Tarea')->default('Próximo contacto')->visible(fn (Get $get) => (bool) $get('schedule_next')),
-            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->orderBy('name')->pluck('name', 'id'))->searchable()->visible(fn (Get $get) => (bool) $get('schedule_next')),
+            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->withoutOwnerRole()->orderBy('name')->pluck('name', 'id'))->searchable()->visible(fn (Get $get) => (bool) $get('schedule_next')),
         ];
     }
 
@@ -188,7 +188,7 @@ class InterestedMonitor extends Page
             Forms\Components\Select::make('channel')->label('Canal sugerido')->options(InterestedContact::CHANNELS),
             Forms\Components\DateTimePicker::make('due_at')->label('Fecha y hora')->seconds(false)->required(),
             Forms\Components\DateTimePicker::make('reminder_at')->label('Recordar desde')->seconds(false)->helperText('Si queda vacío se avisará al llegar la fecha programada.'),
-            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->orderBy('name')->pluck('name', 'id'))->default(auth()->id())->searchable()->required(),
+            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->withoutOwnerRole()->orderBy('name')->pluck('name', 'id'))->default(fn () => auth()->user()?->hasRole('owner') ? null : auth()->id())->searchable()->required(),
             Forms\Components\Textarea::make('notes')->label('Indicaciones')->rows(3)->columnSpanFull(),
         ];
     }

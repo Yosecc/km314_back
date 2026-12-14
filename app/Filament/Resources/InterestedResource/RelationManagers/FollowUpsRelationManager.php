@@ -26,7 +26,7 @@ class FollowUpsRelationManager extends RelationManager
             Forms\Components\Hidden::make('status')->default(InterestedFollowUp::PENDING),
             Forms\Components\TextInput::make('title')->label('Tarea')->default('Próximo contacto')->required()->maxLength(255),
             Forms\Components\Select::make('channel')->label('Canal')->options(InterestedContact::CHANNELS),
-            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->orderBy('name')->pluck('name', 'id'))->default(auth()->id())->searchable()->required(),
+            Forms\Components\Select::make('assigned_user_id')->label('Responsable')->options(User::query()->withoutOwnerRole()->orderBy('name')->pluck('name', 'id'))->default(fn () => auth()->user()?->hasRole('owner') ? null : auth()->id())->searchable()->required(),
             Forms\Components\DateTimePicker::make('due_at')->label('Fecha y hora')->seconds(false)->required(),
             Forms\Components\DateTimePicker::make('reminder_at')->label('Recordar desde')->seconds(false),
             Forms\Components\Textarea::make('notes')->label('Indicaciones')->rows(3)->columnSpanFull(),
